@@ -1,0 +1,180 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(KnowledgeSharingApp());
+
+class KnowledgeSharingApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Company Knowledge Platform',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: ArticlesListScreen(),
+    );
+  }
+}
+
+class Article {
+  final String title;
+  final String content;
+  final String author;
+  final DateTime date;
+
+  Article({
+    required this.title,
+    required this.content,
+    required this.author,
+    required this.date,
+  });
+}
+
+List<Article> articles = [
+  Article(
+    title: 'Effective Communication',
+    content: 'Tips and strategies for effective corporate communication...',
+    author: 'Jane Doe',
+    date: DateTime.now().subtract(Duration(days: 2)),
+  ),
+  Article(
+    title: 'Time Management',
+    content: 'Techniques to improve productivity and manage time efficiently...',
+    author: 'John Smith',
+    date: DateTime.now().subtract(Duration(days: 5)),
+  ),
+];
+
+class ArticlesListScreen extends StatefulWidget {
+  @override
+  _ArticlesListScreenState createState() => _ArticlesListScreenState();
+}
+
+class _ArticlesListScreenState extends State<ArticlesListScreen> {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Company Knowledge'),
+      ),
+      body: ListView.builder(
+        itemCount: articles.length,
+        itemBuilder: (context, index) {
+          final article = articles[index];
+          return ListTile(
+            title: Text(article.title),
+            subtitle: Text('by ${article.author}'),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ArticleDetailScreen(article: article),
+                ),
+              );
+            },
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton(
+        child: Icon(Icons.add),
+        tooltip: 'Add New Article',
+        onPressed: () async {
+          final newArticle = await Navigator.push<Article>(
+            context,
+            MaterialPageRoute(builder: (_) => AddArticleScreen()),
+          );
+          if (newArticle != null) {
+            setState(() {
+              articles.add(newArticle);
+            });
+          }
+        },
+      ),
+    );
+  }
+}
+
+class ArticleDetailScreen extends StatelessWidget {
+  final Article article;
+
+  const ArticleDetailScreen({Key? key, required this.article}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(article.title),
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Author: ${article.author}', style: TextStyle(fontWeight: FontWeight.bold)),
+            SizedBox(height: 8.0),
+            Text('Published on: ${article.date.toLocal().toString().split(' ')[0]}'),
+            SizedBox(height: 16.0),
+            Text(article.content),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class AddArticleScreen extends StatefulWidget {
+  @override
+  _AddArticleScreenState createState() => _AddArticleScreenState();
+}
+
+class _AddArticleScreenState extends State<AddArticleScreen> {
+  final _formKey = GlobalKey<FormState>();
+  String _title = '';
+  String _content = '';
+  String _author = 'Current User'; 
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Add New Article'),
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(16.0),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              TextFormField(
+                decoration: InputDecoration(labelText: 'Title'),
+                validator: (value) => value == null || value.isEmpty ? 'Please enter a title' : null,
+                onSaved: (value) => _title = value ?? '',
+              ),
+              TextFormField(
+                decoration: InputDecoration(labelText: 'Content'),
+                maxLines: 4,
+                validator: (value) => value == null || value.isEmpty ? 'Please enter content' : null,
+                onSaved: (value) => _content = value ?? '',
+              ),
+              SizedBox(height: 20),
+              ElevatedButton(
+                child: Text('Publish'),
+                onPressed: () {
+                  if (_formKey.currentState!.validate()) {
+                    _formKey.currentState!.save();
+                    final newArticle = Article(
+                      title: _title,
+                      content: _content,
+                      author: _author,
+                      date: DateTime.now(),
+                    );
+                    Navigator.pop(context, newArticle);
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
